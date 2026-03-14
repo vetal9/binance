@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Binance Spot Journal</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Golos+Text:wght@400;500;600&display=swap');
+    :root{
+      --bg:#0d0f1a;--bg2:#13162a;--bg3:#1a1f35;--bg4:#1f2540;
+      --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.1);
+      --v:#7c6dff;--v2:#a855f7;
+      --bnb:#F0B90B;--bnb2:#d4a009;
+      --green:#00c48c;--gbg:rgba(0,196,140,0.1);--gbd:rgba(0,196,140,0.3);
+      --red:#ff4d6a;--rbg:rgba(255,77,106,0.1);--rbd:rgba(255,77,106,0.3);
+      --amber:#f59e0b;
+      --blue:#3b82f6;--bbg:rgba(59,130,246,0.1);--bbd:rgba(59,130,246,0.3);
+      --text:#e8ecf8;--text2:#8892aa;--text3:#4a5270;
+      --mono:'Unbounded',monospace;--sans:'Golos Text',sans-serif;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{background:var(--bg);min-height:100vh;font-family:var(--sans)}
+    .j{background:var(--bg);min-height:100vh}
+    .hdr{background:var(--bg2);border-bottom:2px solid var(--bnb);padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+    .bnb-logo{width:36px;height:36px;background:var(--bnb);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:900;color:#1a1040;flex-shrink:0}
+    .h-title{font-family:var(--mono);font-size:12px;font-weight:900;color:var(--text);letter-spacing:0.05em}
+    .h-sub{font-size:10px;color:var(--text3);margin-top:2px;display:flex;align-items:center;gap:5px}
+    .spot-tag{background:rgba(240,185,11,0.15);border:1px solid rgba(240,185,11,0.3);border-radius:3px;padding:1px 5px;font-size:9px;color:var(--bnb);font-family:var(--mono);font-weight:700}
+    .live-pill{background:rgba(0,196,140,0.1);border:1px solid rgba(0,196,140,0.25);border-radius:20px;padding:4px 10px;display:flex;align-items:center;gap:5px;font-size:10px;color:var(--green);font-weight:600}
+    .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);animation:blink 1.5s infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+    .save-ind{font-size:9px;color:var(--text3);font-family:var(--mono);transition:color 0.3s}
+    .save-ind.ok{color:var(--green)}.save-ind.err{color:var(--red)}
+
+    .bal-bar{background:var(--bg2);border-bottom:1px solid var(--border2)}
+    .bal-inner{display:flex;align-items:stretch;overflow-x:auto}
+    .bal-cell{padding:12px 18px;border-right:1px solid var(--border);min-width:0;flex:1}
+    .bl{font-size:9px;font-weight:700;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:4px}
+    .bv{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--text);white-space:nowrap}
+    .bv.pos{color:var(--green)}.bv.neg{color:var(--red)}.bv.bnb{color:var(--bnb)}
+    .bal-btns{display:flex;align-items:center;gap:6px;padding:10px 16px;border-left:1px solid var(--border);flex-shrink:0}
+    .bbt{background:var(--bg4);border:1px solid var(--border2);border-radius:6px;color:var(--text2);font-size:11px;padding:5px 10px;cursor:pointer;font-family:var(--sans);font-weight:500;transition:all 0.15s;white-space:nowrap}
+    .bbt:hover{border-color:var(--bnb);color:var(--bnb)}
+
+    .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg2);border-bottom:1px solid var(--border2)}
+    .mc{padding:12px 16px;border-right:1px solid var(--border);position:relative}
+    .mc:last-child{border-right:none}
+    .mc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--bnb),var(--v2))}
+    .mc-l{font-size:9px;font-weight:700;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:4px}
+    .mc-v{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--text)}
+    .mc-v.pos{color:var(--green)}.mc-v.neg{color:var(--red)}
+    .mc-h{font-size:9px;color:var(--text3);margin-top:2px}
+
+    .nav{display:flex;background:var(--bg2);border-bottom:1px solid var(--border2);padding:0 16px}
+    .nb{padding:11px 14px;font-size:12px;font-weight:600;background:none;border:none;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s;font-family:var(--sans)}
+    .nb:hover{color:var(--text)}.nb.active{color:var(--bnb);border-bottom:2px solid var(--bnb)}
+
+    .content{padding:16px;background:var(--bg);min-height:calc(100vh - 230px)}
+    .section{display:none}
+
+    .filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+    .fsel{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-size:12px;padding:6px 10px;border-radius:7px;outline:none;font-family:var(--sans);cursor:pointer}
+    .fsel option{background:var(--bg3);color:var(--text)}
+
+    .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+    .tc{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;overflow:hidden;transition:transform 0.15s,border-color 0.15s}
+    .tc:hover{transform:translateY(-2px);border-color:rgba(124,109,255,0.35)}
+    .tc.waiting{border-top:2px solid var(--blue)}.tc.tp-closed{border-top:2px solid var(--green)}.tc.oco-closed{border-top:2px solid var(--red)}
+    .tc-head{padding:12px 14px 8px;border-bottom:1px solid var(--border)}
+    .tc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+    .tc-pair{font-family:var(--mono);font-weight:900;font-size:16px;color:var(--bnb)}
+    .tc-badge{font-size:9px;font-weight:700;font-family:var(--mono);padding:3px 9px;border-radius:20px;letter-spacing:0.04em}
+    .b-w{background:var(--bbg);color:var(--blue);border:1px solid var(--bbd)}
+    .b-tp{background:var(--gbg);color:var(--green);border:1px solid var(--gbd)}
+    .b-oco{background:var(--rbg);color:var(--red);border:1px solid var(--rbd)}
+    .tc-meta{display:flex;justify-content:space-between;align-items:center}
+    .tc-date{font-size:10px;color:var(--text3)}
+    .tc-right{display:flex;gap:5px;align-items:center}
+    .bnb-tag2{background:rgba(240,185,11,0.1);border:1px solid rgba(240,185,11,0.25);border-radius:3px;padding:1px 5px;font-size:9px;color:var(--bnb);font-family:var(--mono);font-weight:700}
+    .rr-tag{font-size:9px;font-family:var(--mono);color:var(--v);font-weight:700}
+    .tc-levels{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border)}
+    .lc{padding:8px 10px;text-align:center;border-right:1px solid var(--border)}.lc:last-child{border-right:none}
+    .ll{font-size:8px;font-weight:700;color:var(--text3);letter-spacing:0.07em;text-transform:uppercase;margin-bottom:3px}
+    .lv{font-family:var(--mono);font-size:11px;font-weight:700}.lv-e{color:var(--text)}.lv-tp{color:var(--green)}.lv-sl{color:var(--red)}
+    .lv-pct{font-size:8px;margin-top:1px}
+    .tc-stats{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border)}
+    .sc{padding:7px 10px;text-align:center;border-right:1px solid var(--border)}.sc:last-child{border-right:none}
+    .sl-l{font-size:8px;font-weight:700;color:var(--text3);letter-spacing:0.07em;text-transform:uppercase;margin-bottom:2px}
+    .sv{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--text)}
+    .tc-result{padding:8px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+    .tr-label{font-size:10px;color:var(--text2)}.tr-exit{font-size:9px;color:var(--text3);margin-top:1px}
+    .tr-pnl{font-family:var(--mono);font-size:15px;font-weight:900}.tr-pnl.pos{color:var(--green)}.tr-pnl.neg{color:var(--red)}
+    .tr-pct{font-size:10px;font-family:var(--mono);font-weight:700;padding:2px 6px;border-radius:5px;margin-top:2px;display:inline-block}
+    .tr-pct.pos{background:var(--gbg);color:var(--green)}.tr-pct.neg{background:var(--rbg);color:var(--red)}
+    .tc-actions{padding:10px 12px;display:flex;gap:7px}
+    .a-tp{flex:1;padding:8px 0;background:var(--green);color:#fff;border:none;border-radius:8px;font-size:11px;font-weight:700;font-family:var(--mono);cursor:pointer;transition:all 0.15s}
+    .a-tp:hover{opacity:0.85;transform:translateY(-1px)}
+    .a-oco{flex:1;padding:8px 0;background:var(--red);color:#fff;border:none;border-radius:8px;font-size:11px;font-weight:700;font-family:var(--mono);cursor:pointer;transition:all 0.15s}
+    .a-oco:hover{opacity:0.85;transform:translateY(-1px)}
+    .a-del{padding:8px 10px;background:none;border:1px solid var(--border2);border-radius:8px;color:var(--text3);cursor:pointer;font-size:12px;transition:all 0.15s}
+    .a-del:hover{border-color:var(--red);color:var(--red);background:var(--rbg)}
+    .tc-actions-closed{padding:8px 12px;display:flex;justify-content:flex-end}
+    .empty-wrap{grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)}
+    .empty-txt{font-size:13px;margin-bottom:14px;color:var(--text2)}
+    .btn-goto{background:linear-gradient(135deg,var(--bnb),var(--bnb2));color:#1a1040;font-size:12px;font-weight:900;font-family:var(--mono);padding:9px 20px;border:none;border-radius:8px;cursor:pointer}
+
+    .fw{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:20px}
+    .notice{background:rgba(240,185,11,0.07);border:1px solid rgba(240,185,11,0.2);border-radius:7px;padding:7px 12px;font-size:11px;color:var(--bnb2);display:flex;align-items:center;gap:7px;margin-bottom:16px}
+    .fsec{font-size:9px;font-weight:700;color:var(--v);letter-spacing:0.1em;text-transform:uppercase;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
+    .fsec-dot{width:7px;height:7px;border-radius:50%;background:var(--v)}
+    .fg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+    .fg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+    .fi label{font-size:9px;font-weight:700;color:var(--text3);display:block;margin-bottom:4px;letter-spacing:0.06em;text-transform:uppercase}
+    .fi input{width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-size:12px;padding:8px 10px;border-radius:7px;font-family:var(--mono);outline:none;transition:border-color 0.15s}
+    .fi input:focus{border-color:var(--bnb)}.fi input::placeholder{color:var(--text3)}
+    .fi input[readonly]{background:var(--bg);color:var(--text2);border-color:var(--border)}
+    .oco-wrap{background:rgba(255,77,106,0.04);border:1px solid rgba(255,77,106,0.15);border-radius:8px;padding:12px 14px;margin-bottom:16px}
+    .oco-ttl{font-size:9px;font-weight:700;color:var(--red);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:5px}
+    .oco-dot{width:7px;height:7px;border-radius:50%;background:var(--red)}
+    .preview{background:var(--bg3);border-radius:8px;padding:10px 14px;margin-bottom:16px;display:flex;gap:16px;flex-wrap:wrap}
+    .pv-item .pv-l{color:var(--text3);font-size:9px;display:block;margin-bottom:2px;text-transform:uppercase;letter-spacing:0.06em;font-weight:700}
+    .pv-item .pv-v{font-family:var(--mono);font-weight:700;font-size:13px;color:var(--text)}
+    .pv-item .pv-v.pos{color:var(--green)}.pv-item .pv-v.neg{color:var(--red)}.pv-item .pv-v.neu{color:var(--v)}
+    .btn-open{background:linear-gradient(135deg,var(--bnb),var(--bnb2));color:#1a1040;font-size:12px;font-weight:900;font-family:var(--mono);padding:9px 22px;border:none;border-radius:8px;cursor:pointer;transition:all 0.2s;box-shadow:0 3px 12px rgba(240,185,11,0.3)}
+    .btn-open:hover{transform:translateY(-2px)}
+    .btn-cl{background:none;border:1px solid var(--border2);color:var(--text3);font-size:11px;font-family:var(--sans);padding:9px 14px;border-radius:8px;cursor:pointer}
+    .brow{display:flex;gap:8px;align-items:center}.fmsg{font-size:11px;color:var(--green);font-weight:600}
+
+    .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .scard{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:16px;position:relative;overflow:hidden}
+    .scard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--bnb),var(--v2))}
+    .stitle{font-size:9px;font-weight:700;color:var(--text3);letter-spacing:0.09em;text-transform:uppercase;margin-bottom:12px;margin-top:4px}
+    .srow{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px}
+    .srow:last-child{border:none}.srow span:first-child{color:var(--text2)}.srow span:last-child{font-family:var(--mono);font-weight:600;color:var(--text)}
+    .pp{color:var(--green)!important}.pn{color:var(--red)!important}
+    .ccrd{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:16px;margin-bottom:14px;position:relative;overflow:hidden}
+    .ccrd::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--bnb),var(--v))}
+    .ctitle{font-size:9px;font-weight:700;color:var(--text3);letter-spacing:0.09em;text-transform:uppercase;margin-bottom:12px;margin-top:4px}
+    .cw{position:relative;width:100%;height:190px}.ec{text-align:center;padding:32px;color:var(--text3);font-size:12px}
+
+    /* Modal — fixed overlay для standalone страницы */
+    .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,7,20,0.85);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px}
+    .modal{background:var(--bg2);border-radius:14px;border:1px solid var(--border2);padding:20px;width:100%;max-width:400px}
+    .mt{font-family:var(--mono);font-size:12px;font-weight:900;color:var(--text);margin-bottom:14px}
+    .mt.tp{color:var(--green)}.mt.oco{color:var(--red)}.mt.bal{color:var(--bnb)}
+    .mf{margin-bottom:12px}.mf label{font-size:9px;font-weight:700;color:var(--text3);display:block;margin-bottom:4px;letter-spacing:0.06em;text-transform:uppercase}
+    .mf input{width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-size:13px;padding:8px 10px;border-radius:7px;font-family:var(--mono);outline:none}
+    .mf input:focus{border-color:var(--bnb)}
+    .mprev{background:var(--bg3);border-radius:8px;padding:10px 12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+    .mp-l{font-size:10px;color:var(--text2)}.mp-v{font-family:var(--mono);font-size:16px;font-weight:900;color:var(--text)}
+    .mp-v.pos{color:var(--green)}.mp-v.neg{color:var(--red)}.mp-v.bnb{color:var(--bnb)}
+    .mp-p{font-size:11px;font-family:var(--mono);padding:2px 6px;border-radius:4px;margin-top:2px;display:inline-block}
+    .mp-p.pos{background:var(--gbg);color:var(--green)}.mp-p.neg{background:var(--rbg);color:var(--red)}
+    .mbtns{display:flex;gap:8px}
+    .mc-tp{flex:1;padding:9px;background:var(--green);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;font-family:var(--mono);cursor:pointer}
+    .mc-oco{flex:1;padding:9px;background:var(--red);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;font-family:var(--mono);cursor:pointer}
+    .mc-bal{flex:1;padding:9px;background:linear-gradient(135deg,var(--bnb),var(--bnb2));color:#1a1040;border:none;border-radius:8px;font-size:12px;font-weight:900;font-family:var(--mono);cursor:pointer}
+    .mc-x{padding:9px 14px;background:none;border:1px solid var(--border2);border-radius:8px;color:var(--text3);cursor:pointer;font-size:11px;font-family:var(--sans)}
+    .bh-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px}.bh-row:last-child{border:none}
+
+    @media(max-width:640px){
+      .fg{grid-template-columns:1fr 1fr}
+      .metrics{grid-template-columns:repeat(2,1fr)}
+      .bal-btns{flex-wrap:wrap;border-left:none;border-top:1px solid var(--border);width:100%}
+    }
+  </style>
+</head>
+<body>
+<div class="j">
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="bnb-logo">BNB</div>
+      <div>
+        <div class="h-title">BINANCE SPOT JOURNAL</div>
+        <div class="h-sub"><span class="spot-tag">SPOT</span>покупка → тейк / OCO</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span class="save-ind" id="save-ind">● сохранено</span>
+      <div class="live-pill"><span class="dot"></span>Binance</div>
+    </div>
+  </div>
+
+  <div class="bal-bar">
+    <div class="bal-inner">
+      <div class="bal-cell"><div class="bl">Начальный баланс</div><div class="bv bnb" id="b-init">$0.00</div></div>
+      <div class="bal-cell"><div class="bl">Текущий баланс</div><div class="bv" id="b-cur">$0.00</div></div>
+      <div class="bal-cell"><div class="bl">В сделках</div><div class="bv" id="b-lock">$0.00</div></div>
+      <div class="bal-cell"><div class="bl">Свободно</div><div class="bv" id="b-free">$0.00</div></div>
+      <div class="bal-cell"><div class="bl">Доходность</div><div class="bv" id="b-roi">+0.00%</div></div>
+      <div class="bal-btns">
+        <button class="bbt" onclick="openBal('set')">Установить баланс</button>
+        <button class="bbt" onclick="openBal('add')">+ Пополнить</button>
+        <button class="bbt" onclick="openBal('withdraw')">− Вывести</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="mc"><div class="mc-l">Общий P&L</div><div class="mc-v" id="m-pnl">+$0.00</div></div>
+    <div class="mc"><div class="mc-l">Тейк / OCO</div><div class="mc-v" id="m-wr" style="font-size:13px">0 / 0</div><div class="mc-h" id="m-h">0% тейков</div></div>
+    <div class="mc"><div class="mc-l">Сделки</div><div class="mc-v" id="m-cnt">0</div><div class="mc-h" id="m-op">0 в ожидании</div></div>
+    <div class="mc"><div class="mc-l">Лучшая сделка</div><div class="mc-v pos" id="m-best">—</div></div>
+  </div>
+
+  <div class="nav">
+    <button class="nb active" onclick="showTab('cards')">Карточки</button>
+    <button class="nb" onclick="showTab('add')">+ Новая покупка</button>
+    <button class="nb" onclick="showTab('stats')">Статистика</button>
+    <button class="nb" onclick="showTab('chart')">График</button>
+  </div>
+
+  <div class="content">
+    <div id="sec-cards" class="section" style="display:block">
+      <div class="filters">
+        <select class="fsel" id="ff-status" onchange="renderCards()">
+          <option value="">Все статусы</option>
+          <option value="waiting">В ожидании</option>
+          <option value="tp">Тейк-профит</option>
+          <option value="oco">OCO сработал</option>
+        </select>
+        <select class="fsel" id="ff-pair" onchange="renderCards()"><option value="">Все пары</option></select>
+      </div>
+      <div class="cards-grid" id="cards-grid"></div>
+    </div>
+
+    <div id="sec-add" class="section">
+      <div class="fw">
+        <div class="notice">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" fill="rgba(240,185,11,0.3)"/><text x="7" y="10.5" text-anchor="middle" font-size="8" fill="#d4a009" font-weight="900">B</text></svg>
+          Биржа: <strong>Binance</strong> · Спот · Только покупка (BUY)
+        </div>
+        <div class="fsec"><span class="fsec-dot"></span>Параметры покупки</div>
+        <div class="fg">
+          <div class="fi"><label>Дата</label><input type="date" id="f-date"></div>
+          <div class="fi"><label>Пара</label><input type="text" id="f-pair" placeholder="BTC/USDT" style="text-transform:uppercase"></div>
+          <div class="fi"><label>Время</label><input type="time" id="f-time"></div>
+        </div>
+        <div class="fg">
+          <div class="fi"><label>Цена покупки ($)</label><input type="number" id="f-entry" placeholder="0.00" step="any" oninput="rc()"></div>
+          <div class="fi"><label>Количество</label><input type="number" id="f-qty" placeholder="0.00" step="any" oninput="rc()"></div>
+          <div class="fi"><label>Объём $ (авто)</label><input type="number" id="f-vol" readonly placeholder="авто"></div>
+        </div>
+        <div class="oco-wrap">
+          <div class="oco-ttl"><span class="oco-dot"></span>OCO ордер — уровни выхода</div>
+          <div class="fg" style="margin-bottom:0">
+            <div class="fi"><label>Тейк-профит ($)</label><input type="number" id="f-tp" placeholder="цель роста" step="any" oninput="rc()"></div>
+            <div class="fi"><label>OCO стоп-цена ($)</label><input type="number" id="f-stop" placeholder="триггер" step="any" oninput="rc()"></div>
+            <div class="fi"><label>OCO лимит-цена ($)</label><input type="number" id="f-limit" placeholder="исполнение" step="any"></div>
+          </div>
+        </div>
+        <div class="preview">
+          <div class="pv-item"><span class="pv-l">Потенц. прибыль</span><span class="pv-v pos" id="pp-p">—</span></div>
+          <div class="pv-item"><span class="pv-l">Макс. убыток</span><span class="pv-v neg" id="pp-l">—</span></div>
+          <div class="pv-item"><span class="pv-l">R/R</span><span class="pv-v neu" id="pp-rr">—</span></div>
+          <div class="pv-item"><span class="pv-l">До тейка</span><span class="pv-v pos" id="pp-tp">—</span></div>
+          <div class="pv-item"><span class="pv-l">До OCO</span><span class="pv-v neg" id="pp-sl">—</span></div>
+        </div>
+        <div class="fg2">
+          <div class="fi"><label>Комиссия Binance ($)</label><input type="number" id="f-fee" placeholder="0.00 (0.1%)" step="any" value="0"></div>
+          <div class="fi"><label>Заметки</label><input type="text" id="f-notes" placeholder="Причина входа..."></div>
+        </div>
+        <div class="brow">
+          <button class="btn-open" onclick="addTrade()">ОТКРЫТЬ СДЕЛКУ</button>
+          <button class="btn-cl" onclick="clf()">Очистить</button>
+          <span class="fmsg" id="fmsg"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="sec-stats" class="section"><div class="sgrid" id="sgrid"></div></div>
+
+    <div id="sec-chart" class="section">
+      <div class="ccrd"><div class="ctitle">Накопленный P&L</div><div class="cw"><canvas id="c1"></canvas></div></div>
+      <div class="ccrd"><div class="ctitle">Рост баланса</div><div class="cw"><canvas id="c2"></canvas></div></div>
+      <div class="ccrd"><div class="ctitle">P&L по парам</div><div class="cw"><canvas id="c3"></canvas></div></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="moverlay" style="display:none" onclick="if(event.target===this)closeMod()">
+    <div class="modal">
+      <div class="mt" id="mt"></div>
+      <div id="mbody"></div>
+      <div class="mbtns" id="mbtns"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+  // ── Ключи localStorage (стабильные) ─────────────────────────────
+  const KEY_T = 'bnj_v5_trades';
+  const KEY_B = 'bnj_v5_balance';
+
+  let T = [], B = { initial: 0, history: [] };
+  let mid = null, mtype = null, c1i = null, c2i = null, c3i = null;
+
+  // ── localStorage: сохранение / загрузка ─────────────────────────
+  function saveTrades() {
+    try { localStorage.setItem(KEY_T, JSON.stringify(T)); showSave(true); }
+    catch(e) { showSave(false); }
+  }
+  function saveBalance() {
+    try { localStorage.setItem(KEY_B, JSON.stringify(B)); showSave(true); }
+    catch(e) { showSave(false); }
+  }
+  function load() {
+    try { const r = localStorage.getItem(KEY_T); if (r) T = JSON.parse(r); } catch(e) {}
+    try { const r = localStorage.getItem(KEY_B); if (r) B = JSON.parse(r); } catch(e) {}
+    upPF(); renderAll();
+  }
+  function showSave(ok) {
+    const el = document.getElementById('save-ind');
+    el.textContent = ok ? '● сохранено' : '● ошибка';
+    el.className = 'save-ind ' + (ok ? 'ok' : 'err');
+    setTimeout(() => { el.textContent = '● сохранено'; el.className = 'save-ind'; }, 1500);
+  }
+
+  // ── Навигация ────────────────────────────────────────────────────
+  function showTab(t) {
+    ['cards','add','stats','chart'].forEach((x, i) => {
+      document.querySelectorAll('.nb')[i].classList.toggle('active', x === t);
+      document.getElementById('sec-' + x).style.display = x === t ? 'block' : 'none';
+    });
+    if (t === 'chart') setTimeout(renderCharts, 60);
+    if (t === 'stats') renderStats();
+    if (t === 'cards') renderCards();
+  }
+
+  // ── Утилиты ──────────────────────────────────────────────────────
+  const fmt = (n, d=2) => (n == null) ? '—' : Number(n).toFixed(d);
+  const fD  = (n) => (n == null) ? '—' : (n >= 0 ? '+' : '') + Number(n).toFixed(2);
+
+  // ── Баланс ───────────────────────────────────────────────────────
+  function curBal() {
+    return B.initial + T.filter(t => t.s !== 'w' && t.pnl != null).reduce((s,t) => s + t.pnl, 0);
+  }
+  function locked() { return T.filter(t => t.s === 'w').reduce((s,t) => s + t.vol, 0); }
+
+  function upBal() {
+    const c = curBal(), l = locked(), f = c - l, roi = B.initial > 0 ? (c - B.initial) / B.initial * 100 : 0;
+    document.getElementById('b-init').textContent = '$' + fmt(B.initial);
+    const ce = document.getElementById('b-cur'); ce.textContent = '$' + fmt(c); ce.className = 'bv ' + (c >= B.initial ? 'pos' : 'neg');
+    document.getElementById('b-lock').textContent = '$' + fmt(l);
+    const fe = document.getElementById('b-free'); fe.textContent = '$' + fmt(f); fe.className = 'bv ' + (f >= 0 ? 'pos' : 'neg');
+    const re = document.getElementById('b-roi'); re.textContent = fD(roi) + '%'; re.className = 'bv ' + (roi >= 0 ? 'pos' : 'neg');
+  }
+
+  function openBal(tp) {
+    mtype = 'bal_' + tp;
+    const lbl = {set:'Начальный депозит ($)', add:'Сумма пополнения ($)', withdraw:'Сумма вывода ($)'};
+    const ttl = {set:'Установить начальный баланс', add:'Пополнить баланс', withdraw:'Вывести средства'};
+    document.getElementById('mt').textContent = ttl[tp];
+    document.getElementById('mt').className = 'mt bal';
+    document.getElementById('mbody').innerHTML = `
+      <div class="mf"><label>${lbl[tp]}</label><input type="number" id="bi" placeholder="0.00" step="any" oninput="upBP()"></div>
+      <div class="mf"><label>Дата</label><input type="date" id="bd" value="${new Date().toISOString().slice(0,10)}"></div>
+      <div class="mf"><label>Комментарий</label><input type="text" id="bn" placeholder="Пополнение..."></div>
+      <div class="mprev">
+        <div><div class="mp-l">Текущий баланс</div><div class="mp-v bnb">$${fmt(curBal())}</div></div>
+        <div style="text-align:right"><div class="mp-l">Станет</div><div class="mp-v" id="bpv">—</div></div>
+      </div>`;
+    document.getElementById('mbtns').innerHTML = `<button class="mc-bal" onclick="cfBal()">СОХРАНИТЬ</button><button class="mc-x" onclick="closeMod()">Отмена</button>`;
+    document.getElementById('moverlay').style.display = 'flex';
+  }
+  function upBP() {
+    const v = parseFloat(document.getElementById('bi').value) || 0, c = curBal();
+    const a = mtype==='bal_set' ? v : mtype==='bal_add' ? c+v : c-v;
+    const el = document.getElementById('bpv'); el.textContent = '$' + fmt(a); el.className = 'mp-v ' + (a >= 0 ? 'pos' : 'neg');
+  }
+  function cfBal() {
+    const v = parseFloat(document.getElementById('bi').value);
+    if (!v || v <= 0) { alert('Введите сумму больше 0'); return; }
+    const d = document.getElementById('bd').value, n = document.getElementById('bn').value || '';
+    if (mtype==='bal_set')      { B.initial = v;  B.history.push({d, t:'set', a:v,  n}); }
+    else if (mtype==='bal_add') { B.initial += v; B.history.push({d, t:'dep', a:v,  n}); }
+    else                        { B.initial -= v; B.history.push({d, t:'wdr', a:-v, n}); }
+    saveBalance(); upBal(); closeMod();
+  }
+
+  // ── Форма добавления ─────────────────────────────────────────────
+  function rc() {
+    const e=+document.getElementById('f-entry').value, q=+document.getElementById('f-qty').value,
+          tp=+document.getElementById('f-tp').value, sl=+document.getElementById('f-stop').value;
+    if (e&&q) document.getElementById('f-vol').value = (e*q).toFixed(2);
+    document.getElementById('pp-p').textContent  = (e&&q&&tp) ? '+'+((tp-e)*q).toFixed(2)+' $' : '—';
+    document.getElementById('pp-tp').textContent = (e&&tp) ? '+'+((tp-e)/e*100).toFixed(2)+'%' : '—';
+    document.getElementById('pp-l').textContent  = (e&&q&&sl) ? ((sl-e)*q).toFixed(2)+' $' : '—';
+    document.getElementById('pp-sl').textContent = (e&&sl) ? ((sl-e)/e*100).toFixed(2)+'%' : '—';
+    if (e&&tp&&sl) { const rw=Math.abs(tp-e),rk=Math.abs(e-sl); document.getElementById('pp-rr').textContent = rk>0?(rw/rk).toFixed(2)+'x':'—'; }
+    else document.getElementById('pp-rr').textContent = '—';
+  }
+  function clf() {
+    ['f-date','f-pair','f-time','f-entry','f-qty','f-vol','f-tp','f-stop','f-limit','f-fee','f-notes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-fee').value = '0';
+    document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+    document.getElementById('fmsg').textContent = '';
+    ['pp-p','pp-l','pp-rr','pp-tp','pp-sl'].forEach(id => document.getElementById(id).textContent = '—');
+  }
+  function addTrade() {
+    const pair = (document.getElementById('f-pair').value||'').toUpperCase().trim();
+    const entry = parseFloat(document.getElementById('f-entry').value), qty = parseFloat(document.getElementById('f-qty').value);
+    if (!pair||!entry||!qty) { document.getElementById('fmsg').textContent = 'Заполните пару, цену и количество'; return; }
+    const tp=parseFloat(document.getElementById('f-tp').value)||null, st=parseFloat(document.getElementById('f-stop').value)||null,
+          lm=parseFloat(document.getElementById('f-limit').value)||null, fee=parseFloat(document.getElementById('f-fee').value)||0;
+    const vol = +(entry*qty).toFixed(2), rr = (tp&&st) ? +((Math.abs(tp-entry)/Math.abs(entry-st)).toFixed(2)) : null;
+    T.unshift({ id:Date.now(), date:document.getElementById('f-date').value, time:document.getElementById('f-time').value||'',
+      pair, entry, qty, vol, tp, st, lm, rr, fi:fee, exit:null, fo:0, pnl:null, pp:null,
+      notes:document.getElementById('f-notes').value||'', s:'w' });
+    saveTrades(); upPF(); renderAll(); clf();
+    document.getElementById('fmsg').textContent = 'Сделка открыта!';
+    setTimeout(() => document.getElementById('fmsg').textContent = '', 2500);
+    showTab('cards');
+  }
+  function delTrade(id) {
+    if (!confirm('Удалить сделку?')) return;
+    T = T.filter(t => t.id !== id); saveTrades(); upPF(); renderAll();
+  }
+  function upPF() {
+    const sel = document.getElementById('ff-pair'), cur = sel.value;
+    const pairs = [...new Set(T.map(t => t.pair))].sort();
+    sel.innerHTML = '<option value="">Все пары</option>' + pairs.map(p => `<option value="${p}">${p}</option>`).join('');
+    if (pairs.includes(cur)) sel.value = cur;
+  }
+  function upMetrics() {
+    const cl=T.filter(t=>t.s!=='w'&&t.pnl!=null), tot=cl.reduce((s,t)=>s+t.pnl,0);
+    const tpC=T.filter(t=>t.s==='tp').length, ocoC=T.filter(t=>t.s==='oco').length, wC=T.filter(t=>t.s==='w').length;
+    const rate=cl.length?((tpC/cl.length)*100).toFixed(0):0, best=cl.length?Math.max(...cl.map(t=>t.pnl)):null;
+    const pe=document.getElementById('m-pnl'); pe.textContent=fD(tot)+' $'; pe.className='mc-v '+(tot>=0?'pos':'neg');
+    document.getElementById('m-wr').textContent=tpC+' / '+ocoC;
+    document.getElementById('m-h').textContent=rate+'% тейков';
+    document.getElementById('m-cnt').textContent=T.length;
+    document.getElementById('m-op').textContent=wC+' в ожидании';
+    document.getElementById('m-best').textContent=best!=null?fD(best)+' $':'—';
+  }
+
+  // ── Закрытие сделки ──────────────────────────────────────────────
+  function openMod(id, type) {
+    const t = T.find(x => x.id===id); if (!t) return;
+    mid=id; mtype=type;
+    document.getElementById('mt').textContent = type==='tp' ? 'Закрыть по тейк-профиту ✓' : 'Закрыть по OCO ✗';
+    document.getElementById('mt').className = 'mt ' + (type==='tp' ? 'tp' : 'oco');
+    const sug = type==='tp' ? t.tp : (t.lm||t.st);
+    document.getElementById('mbody').innerHTML = `
+      <div class="mf"><label>Цена выхода ($)</label><input type="number" id="mp" step="any" value="${sug||''}" oninput="upMP()"></div>
+      <div class="mf"><label>Комиссия Binance ($)</label><input type="number" id="mf2" step="any" value="0" oninput="upMP()"></div>
+      <div class="mprev">
+        <div><div class="mp-l">P&L сделки</div><div class="mp-v" id="mpv">—</div><div class="mp-p" id="mpp"></div></div>
+        <div style="text-align:right"><div class="mp-l">Объём</div><div style="font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text)">$${fmt(t.vol)}</div></div>
+      </div>`;
+    document.getElementById('mbtns').innerHTML = type==='tp'
+      ? `<button class="mc-tp" onclick="cfClose()">ЗАФИКСИРОВАТЬ ТЕЙК</button><button class="mc-x" onclick="closeMod()">Отмена</button>`
+      : `<button class="mc-oco" onclick="cfClose()">ЗАФИКСИРОВАТЬ OCO</button><button class="mc-x" onclick="closeMod()">Отмена</button>`;
+    upMP();
+    document.getElementById('moverlay').style.display = 'flex';
+  }
+  function upMP() {
+    const t=T.find(x=>x.id===mid); if(!t) return;
+    const ex=parseFloat(document.getElementById('mp').value)||0, fee=parseFloat(document.getElementById('mf2').value)||0;
+    if (ex&&t.entry&&t.qty) {
+      const raw=(ex-t.entry)*t.qty-(t.fi||0)-fee, pct=raw/t.vol*100;
+      const el=document.getElementById('mpv'); el.textContent=fD(raw)+' $'; el.className='mp-v '+(raw>=0?'pos':'neg');
+      const pe=document.getElementById('mpp'); pe.textContent=fD(pct)+'%'; pe.className='mp-p '+(raw>=0?'pos':'neg');
+    }
+  }
+  function cfClose() {
+    const t=T.find(x=>x.id===mid); if(!t) return;
+    const ex=parseFloat(document.getElementById('mp').value); if(!ex){alert('Введите цену');return;}
+    const fee=parseFloat(document.getElementById('mf2').value)||0, raw=(ex-t.entry)*t.qty-(t.fi||0)-fee;
+    t.exit=ex; t.fo=fee; t.pnl=+raw.toFixed(4); t.pp=+((raw/t.vol)*100).toFixed(2);
+    t.s=mtype; t.cd=new Date().toISOString().slice(0,10);
+    saveTrades(); upBal(); renderAll(); closeMod();
+  }
+  function closeMod() { document.getElementById('moverlay').style.display='none'; mid=null; mtype=null; }
+
+  // ── Карточки ─────────────────────────────────────────────────────
+  function badge(s) {
+    if (s==='w')  return `<span class="tc-badge b-w">ОЖИДАНИЕ</span>`;
+    if (s==='tp') return `<span class="tc-badge b-tp">ТЕЙК ✓</span>`;
+    return `<span class="tc-badge b-oco">OCO ✗</span>`;
+  }
+  function buildCard(t) {
+    const tpPct=t.tp?((t.tp-t.entry)/t.entry*100).toFixed(1):null;
+    const slPct=t.st?((t.st-t.entry)/t.entry*100).toFixed(1):null;
+    const cl=t.s!=='w';
+    const res=cl?`<div class="tc-result"><div><div class="tr-label">Результат${t.cd?' · '+t.cd:''}</div><div class="tr-exit">Выход: $${fmt(t.exit,4)}</div></div><div style="text-align:right"><div class="tr-pnl ${t.pnl>=0?'pos':'neg'}">${fD(t.pnl)} $</div><div class="tr-pct ${t.pnl>=0?'pos':'neg'}">${fD(t.pp)}%</div></div></div>`:'';
+    const acts=cl
+      ?`<div class="tc-actions-closed"><button class="a-del" onclick="delTrade(${t.id})">✕ Удалить</button></div>`
+      :`<div class="tc-actions"><button class="a-tp" onclick="openMod(${t.id},'tp')">Тейк ✓</button><button class="a-oco" onclick="openMod(${t.id},'oco')">OCO ✗</button><button class="a-del" onclick="delTrade(${t.id})">✕</button></div>`;
+    return `<div class="tc ${t.s==='w'?'waiting':t.s==='tp'?'tp-closed':'oco-closed'}">
+      <div class="tc-head">
+        <div class="tc-top"><div class="tc-pair">${t.pair}</div>${badge(t.s)}</div>
+        <div class="tc-meta"><div class="tc-date">${t.date}${t.time?' '+t.time:''}</div>
+        <div class="tc-right"><span class="bnb-tag2">Binance</span>${t.rr?`<span class="rr-tag">R/R ${t.rr}x</span>`:''}</div></div>
+      </div>
+      <div class="tc-levels">
+        <div class="lc"><div class="ll">Цена входа</div><div class="lv lv-e">$${fmt(t.entry,4)}</div><div class="lv-pct" style="color:var(--text3)">${fmt(t.qty,4)}</div></div>
+        <div class="lc"><div class="ll">Тейк-профит</div><div class="lv lv-tp">${t.tp?'$'+fmt(t.tp,4):'—'}</div><div class="lv-pct" style="color:var(--green)">${tpPct?'+'+tpPct+'%':''}</div></div>
+        <div class="lc"><div class="ll">OCO стоп</div><div class="lv lv-sl">${t.st?'$'+fmt(t.st,4):'—'}</div><div class="lv-pct" style="color:var(--red)">${slPct?slPct+'%':''}</div></div>
+      </div>
+      <div class="tc-stats">
+        <div class="sc"><div class="sl-l">Объём</div><div class="sv">$${fmt(t.vol)}</div></div>
+        <div class="sc"><div class="sl-l">OCO лимит</div><div class="sv" style="color:var(--amber)">${t.lm?'$'+fmt(t.lm,4):'—'}</div></div>
+        <div class="sc"><div class="sl-l">Заметки</div><div class="sv" style="font-family:var(--sans);font-size:10px;color:var(--text2);white-space:normal;word-break:break-word;line-height:1.3">${t.notes||'—'}</div></div>
+      </div>
+      ${res}${acts}
+    </div>`;
+  }
+  function renderCards() {
+    upMetrics(); upBal();
+    const sf=document.getElementById('ff-status').value, pf=document.getElementById('ff-pair').value;
+    const w=T.filter(t=>t.s==='w'&&(!sf||sf==='waiting')&&(!pf||t.pair===pf));
+    const cl=T.filter(t=>t.s!=='w'&&(!sf||t.s===sf)&&(!pf||t.pair===pf));
+    const g=document.getElementById('cards-grid');
+    if (!T.length) { g.innerHTML=`<div class="empty-wrap"><div style="font-size:40px;opacity:0.2;margin-bottom:12px">📊</div><div class="empty-txt">Нет сделок. Откройте первую покупку!</div><button class="btn-goto" onclick="showTab('add')">+ Открыть сделку</button></div>`; return; }
+    const all=[...w,...cl];
+    g.innerHTML = all.length ? all.map(buildCard).join('') : `<div class="empty-wrap"><div class="empty-txt">Нет сделок по фильтру</div></div>`;
+  }
+
+  // ── Статистика ───────────────────────────────────────────────────
+  function renderStats() {
+    const cl=T.filter(t=>t.s!=='w'&&t.pnl!=null);
+    const tpT=cl.filter(t=>t.s==='tp'), ocoT=cl.filter(t=>t.s==='oco');
+    const tot=cl.reduce((s,t)=>s+t.pnl,0), aw=tpT.length?tpT.reduce((s,t)=>s+t.pnl,0)/tpT.length:0;
+    const al=ocoT.length?ocoT.reduce((s,t)=>s+t.pnl,0)/ocoT.length:0;
+    const best=cl.length?cl.reduce((a,b)=>a.pnl>b.pnl?a:b):null, worst=cl.length?cl.reduce((a,b)=>a.pnl<b.pnl?a:b):null;
+    const pf=al?Math.abs(aw/al):0, fees=T.reduce((s,t)=>s+(t.fi||0)+(t.fo||0),0);
+    const c=curBal(),i=B.initial,roi=i>0?(c-i)/i*100:0, avgRR=T.filter(t=>t.rr).length?T.filter(t=>t.rr).reduce((s,t)=>s+t.rr,0)/T.filter(t=>t.rr).length:0;
+    const bp={}; cl.forEach(t=>{if(!bp[t.pair])bp[t.pair]={pnl:0,tp:0,oco:0};bp[t.pair].pnl+=t.pnl;t.s==='tp'?bp[t.pair].tp++:bp[t.pair].oco++;});
+    const pr=Object.entries(bp).sort((a,b)=>b[1].pnl-a[1].pnl).map(([p,v])=>`<div class="srow"><span>${p}</span><span class="${v.pnl>=0?'pp':'pn'}">${fD(v.pnl)} $ <span style="color:var(--text3);font-size:10px">${v.tp}тк/${v.oco}oco</span></span></div>`).join('');
+    const hr=B.history.slice().reverse().slice(0,6).map(h=>{const nm={set:'установлен',dep:'пополнение',wdr:'вывод'};return`<div class="bh-row"><span style="color:var(--text2)">${h.d} · ${nm[h.t]||h.t}${h.n?' · '+h.n:''}</span><span style="font-family:var(--mono);font-weight:600;color:${h.a>=0?'var(--green)':'var(--red)'}">${h.a>=0?'+':''}$${fmt(Math.abs(h.a))}</span></div>`;}).join('')||'<div style="color:var(--text3);font-size:11px;text-align:center;padding:8px">Нет операций</div>';
+    document.getElementById('sgrid').innerHTML=`
+      <div class="scard"><div class="stitle">Баланс счёта</div>
+        <div class="srow"><span>Начальный депозит</span><span style="color:var(--bnb)">$${fmt(i)}</span></div>
+        <div class="srow"><span>Текущий баланс</span><span class="${c>=i?'pp':'pn'}">$${fmt(c)}</span></div>
+        <div class="srow"><span>В открытых сделках</span><span>$${fmt(locked())}</span></div>
+        <div class="srow"><span>Свободно</span><span>$${fmt(c-locked())}</span></div>
+        <div class="srow"><span>ROI</span><span class="${roi>=0?'pp':'pn'}">${fD(roi)}%</span></div>
+        <div class="srow"><span>Комиссии итого</span><span class="pn">-$${fmt(fees)}</span></div>
+      </div>
+      <div class="scard"><div class="stitle">Торговая статистика</div>
+        <div class="srow"><span>Всего сделок</span><span>${T.length}</span></div>
+        <div class="srow"><span>В ожидании</span><span style="color:var(--blue)">${T.filter(t=>t.s==='w').length}</span></div>
+        <div class="srow"><span>Тейк-профит</span><span class="pp">${tpT.length}</span></div>
+        <div class="srow"><span>OCO сработал</span><span class="pn">${ocoT.length}</span></div>
+        <div class="srow"><span>% тейков</span><span class="pp">${cl.length?((tpT.length/cl.length)*100).toFixed(1):0}%</span></div>
+        <div class="srow"><span>Профит-фактор</span><span>${pf.toFixed(2)}</span></div>
+        <div class="srow"><span>Средний тейк</span><span class="pp">${fD(aw)} $</span></div>
+        <div class="srow"><span>Средний OCO убыток</span><span class="pn">${fD(al)} $</span></div>
+        <div class="srow"><span>Лучшая сделка</span><span class="pp">${best?fD(best.pnl)+' $ ('+best.pair+')':'—'}</span></div>
+        <div class="srow"><span>Худшая сделка</span><span class="pn">${worst?fD(worst.pnl)+' $ ('+worst.pair+')':'—'}</span></div>
+        <div class="srow"><span>Средний R/R</span><span>${avgRR?avgRR.toFixed(2)+'x':'—'}</span></div>
+      </div>
+      <div class="scard" style="grid-column:span 2"><div class="stitle">P&L по парам</div>${pr||'<div style="color:var(--text3);font-size:12px;text-align:center;padding:10px">Нет закрытых сделок</div>'}</div>
+      <div class="scard" style="grid-column:span 2"><div class="stitle">История баланса</div>${hr}</div>`;
+  }
+
+  // ── Графики ──────────────────────────────────────────────────────
+  function renderCharts() {
+    const cl=T.filter(t=>t.s!=='w'&&t.pnl!=null).slice().reverse();
+    if(c1i){c1i.destroy();c1i=null;}if(c2i){c2i.destroy();c2i=null;}if(c3i){c3i.destroy();c3i=null;}
+    const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#13162a',titleColor:'#8892aa',bodyColor:'#e8ecf8',borderColor:'rgba(255,255,255,0.1)',borderWidth:1}},scales:{x:{ticks:{font:{size:9},color:'#4a5270',autoSkip:true,maxTicksLimit:10},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{font:{size:9},color:'#4a5270'},grid:{color:'rgba(255,255,255,0.04)'}}}};
+    if (cl.length) {
+      let cum=0; const d=cl.map(t=>{cum+=t.pnl;return+cum.toFixed(2);});
+      c1i=new Chart(document.getElementById('c1'),{type:'line',data:{labels:cl.map(t=>t.pair),datasets:[{data:d,borderColor:'#7c6dff',backgroundColor:'rgba(124,109,255,0.07)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:cl.map(t=>t.s==='tp'?'#00c48c':'#ff4d6a'),borderWidth:2}]},options:{...base,plugins:{...base.plugins,tooltip:{...base.plugins.tooltip,callbacks:{label:c=>' P&L: '+fD(c.raw)+' $'}}},scales:{...base.scales,y:{...base.scales.y,ticks:{...base.scales.y.ticks,callback:v=>(v>=0?'+':'')+v+'$'}}}}});
+      const ini=B.initial,bd=cl.map((_,i)=>+(ini+d[i]).toFixed(2));
+      c2i=new Chart(document.getElementById('c2'),{type:'line',data:{labels:cl.map(t=>t.pair),datasets:[{data:bd,borderColor:'#F0B90B',backgroundColor:'rgba(240,185,11,0.07)',fill:true,tension:0.4,pointRadius:3,pointBackgroundColor:bd.map(v=>v>=(ini||0)?'#F0B90B':'#ff4d6a'),borderWidth:2}]},options:{...base,plugins:{...base.plugins,tooltip:{...base.plugins.tooltip,callbacks:{label:c=>' Баланс: $'+fmt(c.raw)}}},scales:{...base.scales,y:{...base.scales.y,ticks:{...base.scales.y.ticks,callback:v=>'$'+v}}}}});
+    } else {
+      document.getElementById('c1').parentElement.innerHTML='<div class="ec">Закройте первую сделку</div>';
+      document.getElementById('c2').parentElement.innerHTML='<div class="ec">Нет данных</div>';
+    }
+    const bp={}; cl.forEach(t=>{if(!bp[t.pair])bp[t.pair]=0;bp[t.pair]+=t.pnl;});
+    if (Object.keys(bp).length) {
+      const en=Object.entries(bp).sort((a,b)=>b[1]-a[1]);
+      c3i=new Chart(document.getElementById('c3'),{type:'bar',data:{labels:en.map(e=>e[0]),datasets:[{data:en.map(e=>+e[1].toFixed(2)),backgroundColor:en.map(e=>e[1]>=0?'rgba(0,196,140,0.7)':'rgba(255,77,106,0.7)'),borderRadius:5}]},options:{...base,plugins:{...base.plugins,tooltip:{...base.plugins.tooltip,callbacks:{label:c=>' '+fD(c.raw)+' $'}}},scales:{...base.scales,y:{...base.scales.y,ticks:{...base.scales.y.ticks,callback:v=>(v>=0?'+':'')+v+'$'}}}}});
+    } else document.getElementById('c3').parentElement.innerHTML='<div class="ec">Нет данных</div>';
+  }
+
+  function renderAll() { upMetrics(); upBal(); renderCards(); }
+  document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+  load();
+</script>
+</body>
+</html>
